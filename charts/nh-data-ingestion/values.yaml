@@ -164,6 +164,52 @@ worker:
   affinity: {}
 
 # ============================================================================
+# Token Worker Component (Celery, token_queue only)
+# ============================================================================
+# OAuth token refreshes on their own Deployment (WORKER_ROLE=token in the
+# image's scripts/celery.sh), so a refresh never waits behind a multi-hour
+# sync. Enabling it also sets TOKEN_QUEUE_DEDICATED=true on the sync worker,
+# which then stops consuming token_queue. Needs an image that has the token
+# role (nh-data-ingestion stage 0e16663 or later).
+tokenWorker:
+  enabled: false
+  replicaCount: 2
+
+  # Empty values fall back to worker.image (same image, same tag), so a
+  # per-environment worker.image.tag override applies here too.
+  image:
+    repository: ""
+    pullPolicy: ""
+    tag: ""
+
+  celery:
+    concurrency: "2"
+    loglevel: "info"
+
+  podAnnotations: {}
+  podLabels: {}
+  podSecurityContext: {}
+  securityContext: {}
+
+  resources: {}
+    # limits:
+    #   cpu: 500m
+    #   memory: 1Gi
+    # requests:
+    #   cpu: 100m
+    #   memory: 256Mi
+
+  livenessProbe: {}
+  readinessProbe: {}
+
+  extraEnvVars: []
+  volumeMounts: []
+  volumes: []
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# ============================================================================
 # Embed Worker Component (Celery Embedding Workers)
 # ============================================================================
 embedWorker:

@@ -1,0 +1,90 @@
+{{- if .Values.tokenWorker.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "nh-data-ingestion.tokenWorker.fullname" . }}
+  labels:
+    {{- include "nh-data-ingestion.tokenWorker.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.tokenWorker.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "nh-data-ingestion.tokenWorker.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      {{- with .Values.tokenWorker.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      labels:
+        {{- include "nh-data-ingestion.tokenWorker.labels" . | nindent 8 }}
+        {{- with .Values.tokenWorker.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "nh-data-ingestion.serviceAccountName" . }}
+      {{- with .Values.tokenWorker.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: token-worker
+          {{- with .Values.tokenWorker.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- /* Same image as the sync worker unless set: the token role is in its celery.sh. */}}
+          image: "{{ .Values.tokenWorker.image.repository | default .Values.worker.image.repository }}:{{ .Values.tokenWorker.image.tag | default .Values.worker.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.tokenWorker.image.pullPolicy | default .Values.worker.image.pullPolicy }}
+          {{- with .Values.tokenWorker.livenessProbe }}
+          livenessProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.tokenWorker.readinessProbe }}
+          readinessProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.tokenWorker.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.tokenWorker.volumeMounts }}
+          volumeMounts:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          env:
+            {{- include "nh-data-ingestion.commonEnv" . | nindent 12 }}
+            - name: CELERY_CONCURRENCY
+              value: {{ .Values.tokenWorker.celery.concurrency | quote }}
+            - name: CELERY_LOGLEVEL
+              value: {{ .Values.tokenWorker.celery.loglevel | quote }}
+            # scripts/celery.sh: token_queue only (CELERY_QUEUES, if set
+            # through extraEnvVars, still wins).
+            - name: WORKER_ROLE
+              value: "token"
+            {{- if .Values.tokenWorker.extraEnvVars }}
+            {{- toYaml .Values.tokenWorker.extraEnvVars | nindent 12 }}
+            {{- end }}
+          envFrom:
+            {{- include "nh-data-ingestion.commonEnvFrom" . | nindent 12 }}
+      {{- with .Values.tokenWorker.volumes }}
+      volumes:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tokenWorker.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tokenWorker.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tokenWorker.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}
