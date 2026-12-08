@@ -61,11 +61,12 @@ spec:
               value: {{ .Values.worker.celery.concurrency | quote }}
             - name: CELERY_LOGLEVEL
               value: {{ .Values.worker.celery.loglevel | quote }}
-            {{- if .Values.tokenWorker.enabled }}
+            {{- if and .Values.tokenWorker.enabled .Values.tokenWorker.dedicateQueue }}
             # The token-worker Deployment serves token_queue, so the sync
             # workers stop taking it. Tied to tokenWorker.enabled so the two
             # cannot drift apart: with this set and no token worker running,
             # nothing refreshes tokens and every token expires.
+            # dedicateQueue=false keeps token_queue here too (switch-over).
             - name: TOKEN_QUEUE_DEDICATED
               value: "true"
             {{- end }}

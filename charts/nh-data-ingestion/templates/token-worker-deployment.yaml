@@ -62,8 +62,15 @@ spec:
               value: {{ .Values.tokenWorker.celery.concurrency | quote }}
             - name: CELERY_LOGLEVEL
               value: {{ .Values.tokenWorker.celery.loglevel | quote }}
+            {{- if .Values.tokenWorker.inheritWorkerEnv }}
+            {{- range .Values.worker.extraEnvVars }}
+            {{- if not (has .name (list "CELERY_QUEUES" "CELERY_CONCURRENCY" "WORKER_ROLE" "TOKEN_QUEUE_DEDICATED")) }}
+            {{- list . | toYaml | nindent 12 }}
+            {{- end }}
+            {{- end }}
+            {{- end }}
             # scripts/celery.sh: token_queue only (CELERY_QUEUES, if set
-            # through extraEnvVars, still wins).
+            # through tokenWorker.extraEnvVars, still wins).
             - name: WORKER_ROLE
               value: "token"
             {{- if .Values.tokenWorker.extraEnvVars }}
