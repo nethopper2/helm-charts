@@ -810,6 +810,17 @@ entries:
   nh-data-ingestion:
   - apiVersion: v2
     appVersion: v1.107.0
+    created: "2026-12-08T00:57:55.486877697Z"
+    description: A Helm chart for nh-data-ingestion service - data ingestion from
+      various providers with Celery workers
+    digest: 1cd2a5cd93d72453a2ae8ca5e57f7d44b9a082f1658cf4d8129363d23a273b9e
+    name: nh-data-ingestion
+    type: application
+    urls:
+    - https://github.com/nethopper2/helm-charts/releases/download/nh-data-ingestion-2.0.8/nh-data-ingestion-2.0.8.tgz
+    version: 2.0.8
+  - apiVersion: v2
+    appVersion: v1.107.0
     created: "2026-05-26T22:32:29.243301486Z"
     description: A Helm chart for nh-data-ingestion service - data ingestion from
       various providers with Celery workers
@@ -1969,4 +1980,4 @@ entries:
     urls:
     - https://github.com/nethopper2/helm-charts/releases/download/ragflow-0.1.0/ragflow-0.1.0.tgz
     version: 0.1.0
-generated: "2026-11-26T11:57:04.748125453Z"
+generated: "2026-12-08T00:57:55.487226128Z"
