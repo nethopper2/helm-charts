@@ -108,6 +108,29 @@ app.kubernetes.io/component: worker
 {{- end }}
 
 {{/*
+Token worker component name
+*/}}
+{{- define "nh-data-ingestion.tokenWorker.fullname" -}}
+{{- printf "%s-token-worker" (include "nh-data-ingestion.fullname" .) | trunc 63 | trimSuffix "-" }}
+{{- end }}
+
+{{/*
+Token worker labels
+*/}}
+{{- define "nh-data-ingestion.tokenWorker.labels" -}}
+{{ include "nh-data-ingestion.labels" . }}
+app.kubernetes.io/component: token-worker
+{{- end }}
+
+{{/*
+Token worker selector labels
+*/}}
+{{- define "nh-data-ingestion.tokenWorker.selectorLabels" -}}
+{{ include "nh-data-ingestion.selectorLabels" . }}
+app.kubernetes.io/component: token-worker
+{{- end }}
+
+{{/*
 Scheduler component name
 */}}
 {{- define "nh-data-ingestion.scheduler.fullname" -}}

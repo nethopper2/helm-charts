@@ -164,6 +164,68 @@ worker:
   affinity: {}
 
 # ============================================================================
+# Token Worker Component (Celery, token_queue only)
+# ============================================================================
+# OAuth token refreshes on their own Deployment (WORKER_ROLE=token in the
+# image's scripts/celery.sh), so a refresh never waits behind a multi-hour
+# sync. Enabling it also sets TOKEN_QUEUE_DEDICATED=true on the sync worker,
+# which then stops consuming token_queue. Needs an image that has the token
+# role (nh-data-ingestion stage 0e16663 or later).
+tokenWorker:
+  enabled: false
+  replicaCount: 2
+
+  # TOKEN_QUEUE_DEDICATED=true on the sync worker (it stops reading
+  # token_queue). Only takes effect while enabled is true, so the sync
+  # workers can never drop token_queue without a token worker running.
+  # Set false to run both on token_queue for a while: the first step of a
+  # switch-over (token pods up first) and of a rollback (sync workers take
+  # token_queue back before the token pods go).
+  dedicateQueue: true
+
+  # Also pass worker.extraEnvVars (e.g. DATA_SOURCE_CONFIG_FROM_DB, which
+  # decides where OAuth app credentials come from) to the token worker.
+  # CELERY_QUEUES, CELERY_CONCURRENCY, WORKER_ROLE and TOKEN_QUEUE_DEDICATED
+  # from there are skipped: they would turn the token worker into a sync one.
+  inheritWorkerEnv: true
+
+  # Empty values fall back to worker.image (same image, same tag), so a
+  # per-environment worker.image.tag override applies here too.
+  image:
+    repository: ""
+    pullPolicy: ""
+    tag: ""
+
+  celery:
+    concurrency: "2"
+    loglevel: "info"
+
+  podAnnotations: {}
+  podLabels: {}
+  podSecurityContext: {}
+  securityContext: {}
+
+  # Sizing from the nh-data-ingestion devs (token refresh: one HTTP call
+  # and a few DB writes per task; celery.sh recycles a child above 512 MB).
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 1Gi
+
+  livenessProbe: {}
+  readinessProbe: {}
+
+  extraEnvVars: []
+  volumeMounts: []
+  volumes: []
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# ============================================================================
 # Embed Worker Component (Celery Embedding Workers)
 # ============================================================================
 embedWorker:
