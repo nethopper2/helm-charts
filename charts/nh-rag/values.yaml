@@ -8,6 +8,9 @@ global: {}
   # extraEnvVarsCM: ""
   # extraEnvVarsSecret: ""
   # awsOpenAIKeySecretRef: ""
+  # qdrantUrl: ""  # Qdrant URL override (set once by the parent chart). When set it wins over env.QDRANT_URL
+  #                 # in every container that renders QDRANT_URL, so it survives a parent that
+  #                 # system-provides env.QDRANT_URL (KAOPS). Empty/unset: env.QDRANT_URL is used as before.
 
 # This will set the replicaset count more information can be found here: https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/
 replicaCount: 1
@@ -130,7 +133,7 @@ env:
   # BEDROCK_MODEL_PROVIDER: ""
   # LLAMAINDEX_OLLAMA_BASE_URL: "http://localhost:11434"
   # GCS_BUCKET_NAME: "bowen-brain"
-  # QDRANT_URL: "http://localhost:6333"
+  # QDRANT_URL: "http://localhost:6333"  # global.qdrantUrl, when set, takes precedence
   # DATABASE_URL: "connection string"
 
 # Workspace sandboxes — per-conversation isolated exec environments for the

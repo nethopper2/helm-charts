@@ -75,7 +75,7 @@ spec:
             - name: OPEN_WEBUI_URL
               value: {{ .Values.embedWorker.env.OPEN_WEBUI_URL | quote }}
             - name: QDRANT_URL
-              value: {{ .Values.qdrant.url | quote }}
+              value: {{ ((.Values.global | default dict).qdrantUrl | default .Values.qdrant.url) | quote }}
             - name: QDRANT_COLLECTION
               value: {{ .Values.qdrant.collection | quote }}
             - name: QDRANT_TIMEOUT

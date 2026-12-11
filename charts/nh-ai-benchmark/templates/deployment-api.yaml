@@ -94,7 +94,7 @@ spec:
             - name: DEFAULT_MODEL
               value: {{ required "env.DEFAULT_MODEL is required" .Values.env.DEFAULT_MODEL | quote }}
             - name: QDRANT_URL
-              value: {{ required "env.QDRANT_URL is required" .Values.env.QDRANT_URL | quote }}
+              value: {{ required "env.QDRANT_URL (or global.qdrantUrl) is required" ((.Values.global | default dict).qdrantUrl | default .Values.env.QDRANT_URL) | quote }}
             - name: QDRANT_COLLECTION
               value: {{ required "env.QDRANT_COLLECTION is required" .Values.env.QDRANT_COLLECTION | quote }}
             - name: BEDROCK_REGION

@@ -14,6 +14,9 @@ global: {}
   # extraEnvVarsSecret: "shared-secrets-rag"  # Provided by parent
   # dataIngestionCredsRef: ""  # Secret containing data ingestion specific credentials (e.g., OAuth tokens, API keys)
   # awsOpenAIKeySecretRef: ""  # Secret containing AWS/OpenAI credentials (shared with nh-rag)
+  # qdrantUrl: ""  # Qdrant URL override (set once by the parent chart). When set it wins over qdrant.url
+  #                 # in every container that renders QDRANT_URL, so it survives a parent that
+  #                 # system-provides qdrant.url (KAOPS). Empty/unset: qdrant.url is used as before.
 
 # Image pull secrets
 imagePullSecrets: []
@@ -44,7 +47,7 @@ config:
 
 # Qdrant vector DB - shared by api and embedWorker
 qdrant:
-  url: ""
+  url: ""  # global.qdrantUrl, when set, takes precedence (api + embedWorker)
   collection: "docs"
   timeout: "100"
 
