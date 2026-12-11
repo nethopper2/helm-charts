@@ -203,7 +203,7 @@ env:
   # PIPELINES_BASE_URL: ""
   # MCP_BASE_URL: ""
   # DEFAULT_MODEL: ""
-  # QDRANT_URL: ""
+  # QDRANT_URL: ""                   # global.qdrantUrl, when set, takes precedence (and satisfies the requirement)
   # QDRANT_COLLECTION: ""
   BEDROCK_REGION: "us-east-1"
   BEDROCK_EMBEDDINGS_MODEL: "amazon.titan-embed-text-v2:0"

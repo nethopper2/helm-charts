@@ -103,9 +103,9 @@ spec:
             - name: GCS_BUCKET_NAME
               value: {{ .Values.env.GCS_BUCKET_NAME | quote}}
           {{ end }}
-          {{ if .Values.env.QDRANT_URL }}
+          {{ if ((.Values.global | default dict).qdrantUrl | default .Values.env.QDRANT_URL) }}
             - name: QDRANT_URL
-              value: {{ .Values.env.QDRANT_URL | quote}}
+              value: {{ ((.Values.global | default dict).qdrantUrl | default .Values.env.QDRANT_URL) | quote}}
           {{ end }}
           {{ if .Values.env.DATABASE_URL }}
             - name: DATABASE_URL

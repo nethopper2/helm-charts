@@ -66,7 +66,7 @@ spec:
             - name: LLAMAINDEX_OLLAMA_BASE_URL
               value: {{ .Values.api.env.LLAMAINDEX_OLLAMA_BASE_URL | quote }}
             - name: QDRANT_URL
-              value: {{ .Values.qdrant.url | quote }}
+              value: {{ ((.Values.global | default dict).qdrantUrl | default .Values.qdrant.url) | quote }}
             - name: QDRANT_COLLECTION
               value: {{ .Values.qdrant.collection | quote }}
             {{- if .Values.api.extraEnvVars }}
