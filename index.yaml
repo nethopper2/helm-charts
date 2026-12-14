@@ -1036,6 +1036,16 @@ entries:
   nh-pai-data-service:
   - apiVersion: v2
     appVersion: 1.0.19
+    created: "2026-12-14T19:21:21.295346431Z"
+    description: A Helm chart for Kubernetes
+    digest: 4d94cf30754aecd21ff5d192851530f71083adcc663244375f5662dfc3629dcc
+    name: nh-pai-data-service
+    type: application
+    urls:
+    - https://github.com/nethopper2/helm-charts/releases/download/nh-pai-data-service-0.1.23/nh-pai-data-service-0.1.23.tgz
+    version: 0.1.23
+  - apiVersion: v2
+    appVersion: 1.0.19
     created: "2025-12-15T14:05:27.010152859Z"
     description: A Helm chart for Kubernetes
     digest: 23677f49ab7ea160169d9939185c1862c1bd6335e16c44f3ae2b0ba6870e1732
@@ -2011,4 +2021,4 @@ entries:
     urls:
     - https://github.com/nethopper2/helm-charts/releases/download/ragflow-0.1.0/ragflow-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-11T22:53:05.472337592Z"
+generated: "2026-12-14T19:21:21.295738581Z"
