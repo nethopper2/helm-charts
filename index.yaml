@@ -22,6 +22,17 @@ entries:
     urls:
     - https://github.com/nethopper2/helm-charts/releases/download/docling-serve-0.1.0/docling-serve-0.1.0.tgz
     version: 0.1.0
+  envoy-routing-owui-o8-switch:
+  - apiVersion: v2
+    created: "2026-12-15T16:28:12.867929264Z"
+    description: Envoy Gateway routes for a hostname shared by Open WebUI and o8,
+      switched per browser by a cookie
+    digest: 3533c6f55a4e98e018c349bb4f7d89dda201377787b4fcd3e200a96a9ab52fdf
+    name: envoy-routing-owui-o8-switch
+    type: application
+    urls:
+    - https://github.com/nethopper2/helm-charts/releases/download/envoy-routing-owui-o8-switch-0.1.0/envoy-routing-owui-o8-switch-0.1.0.tgz
+    version: 0.1.0
   example:
   - apiVersion: v2
     appVersion: 1.16.0
@@ -2021,4 +2032,4 @@ entries:
     urls:
     - https://github.com/nethopper2/helm-charts/releases/download/ragflow-0.1.0/ragflow-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-14T19:21:21.295738581Z"
+generated: "2026-12-15T16:28:12.868381431Z"
