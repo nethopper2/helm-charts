@@ -1,0 +1,73 @@
+{{- /*
+Envoy picks the most specific match over ALL routes on a hostname: exact path, then longest prefix, then most header
+matches. So "cookie" rules win over the same path without the cookie, here or in the private-ai-rag chart, which owns
+OWUI's own routes ("/" and its public paths). A SecurityPolicy covers a whole HTTPRoute: one route per kind of login.
+*/ -}}
+{{- $name := include "switch.name" . -}}
+{{- $p := .Values.paths -}}
+# o8 for browsers with the cookie. Login; o8 gets user, email and access token, as OWUI does.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ $name }}-o8
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "switch.labels" . | nindent 4 }}
+spec:
+  {{- include "switch.attach" . | nindent 2 }}
+  rules:
+    {{- include "switch.rule" (dict "root" . "paths" (list "/") "cookie" true "backend" "o8Ui") | nindent 4 }}
+---
+# The switch page. Login; gets user and email.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ $name }}-page
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "switch.labels" . | nindent 4 }}
+spec:
+  {{- include "switch.attach" . | nindent 2 }}
+  rules:
+    {{- include "switch.rule" (dict "root" . "paths" (list $p.switch) "backend" "switch") | nindent 4 }}
+{{- if or $p.o8AuthPages $p.dataSourceCallbacks }}
+---
+# o8's e-mail link pages and the data source callbacks. Login; no identity headers passed on.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ $name }}-login-pages
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "switch.labels" . | nindent 4 }}
+spec:
+  {{- include "switch.attach" . | nindent 2 }}
+  rules:
+    {{- with $p.o8AuthPages }}
+    {{- include "switch.rule" (dict "root" $ "paths" . "cookie" true "backend" "o8Ui") | nindent 4 }}
+    {{- include "switch.rule" (dict "root" $ "paths" . "backend" "switch") | nindent 4 }}
+    {{- end }}
+    {{- with $p.dataSourceCallbacks }}
+    {{- include "switch.rule" (dict "root" $ "paths" . "type" "Exact" "cookie" true "backend" "o8Api") | nindent 4 }}
+    {{- include "switch.rule" (dict "root" $ "paths" . "type" "Exact" "backend" "owui") | nindent 4 }}
+    {{- end }}
+{{- end }}
+---
+# NO login: OWUI's public paths for o8 users, and o8's own auth API.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ $name }}-public
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "switch.labels" . | nindent 4 }}
+spec:
+  {{- include "switch.attach" . | nindent 2 }}
+  rules:
+    {{- with $p.owuiPublic }}
+    {{- include "switch.rule" (dict "root" $ "paths" . "cookie" true "backend" "o8Ui") | nindent 4 }}
+    {{- end }}
+    {{- include "switch.rule" (dict "root" . "paths" (list $p.o8AuthApi) "backend" "o8Api") | nindent 4 }}
+    {{- with $p.o8AuthUi }}
+    {{- include "switch.rule" (dict "root" $ "paths" . "backend" "o8Ui") | nindent 4 }}
+    {{- end }}
