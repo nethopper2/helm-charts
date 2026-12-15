@@ -1,0 +1,67 @@
+# Routes on the hostname Open WebUI (OWUI) and o8 share while we migrate from OWUI to o8. See README.md.
+
+# Required: the shared hostname(s), e.g. [azure-dev2.kaops.dev]
+hostnames: []
+
+# Required: the Gateway listener to attach to, e.g. [{name: envoy-gw, namespace: envoy-gateway-system, sectionName: https}]
+parentRefs: []
+
+# Browsers sending this cookie get o8, everyone else OWUI. Set and cleared by the o8-switch service (/o8/on, /o8/off).
+cookie:
+  name: o8_route
+  value: always
+
+# Envoy's default is 15 s for the whole response, too short for streamed chats. 0s = no limit.
+requestTimeout: 0s
+
+backends:
+  owui: {name: open-webui, namespace: nh-addons, port: 80}
+  o8Ui: {name: leverage-ui, namespace: leverage, port: 3000}
+  o8Api: {name: leverage-api, namespace: leverage, port: 3000}
+  switch: {name: o8-switch, namespace: leverage, port: 8080}
+
+paths:
+  # The switch page itself. Login required.
+  switch: /o8
+  # OWUI's public (no login) paths: with the cookie they go to o8.
+  # KEEP EQUAL to the private-ai-rag chart's ingress.oauth2Proxy.skipAuthPaths: a longer path beats the cookie match on
+  # "/", so a path missing here goes to OWUI even for o8 users.
+  owuiPublic:
+    - /api/v1/models
+    - /api/v1/chat/completions
+    - /_app/immutable
+    - /static
+    - /assets
+    - /themes
+  # o8's auth API, no login, cookie or not.
+  o8AuthApi: /api/auth
+  # Paths under o8AuthApi that o8's UI serves instead of its API.
+  o8AuthUi:
+    - /api/auth/password
+    - /api/auth/accounts
+    - /api/auth/sign-in-policy
+    - /api/auth/authentication-security-policy
+    - /api/auth/request-access
+    - /api/auth/access-request-completion
+    - /api/auth/cms-access-setup
+  # o8 pages linked from e-mails. With the cookie: o8; without: the switch service, which sets the cookie first.
+  o8AuthPages:
+    - /auth/complete-access
+    - /auth/reset-password
+    - /auth/sign-in
+  # OAuth callbacks of data sources, which both apps have under the same URL (exact match).
+  # With the cookie: o8's API; without: OWUI.
+  dataSourceCallbacks:
+    - /api/v1/data/github/callback
+    - /api/v1/data/microsoft/callback
+    - /api/v1/data/slack/callback
+
+# Login check (Envoy Gateway SecurityPolicy, extAuth to oauth2-proxy) on every route except the public one.
+auth:
+  backendRef: {name: envoy-oauth2-proxy, namespace: envoy-gateway-system, port: 80}
+  headersToExtAuth: [cookie, x-forwarded-proto, x-forwarded-for, x-forwarded-host, x-auth-request-redirect]
+
+# Gateway API refuses references into another namespace unless that namespace allows them with a ReferenceGrant.
+# true: create the grants this chart needs, each limited to the named Services.
+referenceGrants:
+  create: true

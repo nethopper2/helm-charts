@@ -1,0 +1,36 @@
+{{- /* Sync wave -1: under Argo CD the login check exists before the route it protects. */ -}}
+{{- $name := include "switch.name" . -}}
+{{- $headers := dict
+  "o8" (list "x-auth-request-user" "x-auth-request-email" "x-auth-request-access-token")
+  "page" (list "x-auth-request-user" "x-auth-request-email") -}}
+{{- $routes := list "o8" "page" -}}
+{{- if or .Values.paths.o8AuthPages .Values.paths.dataSourceCallbacks }}
+{{- $routes = append $routes "login-pages" }}
+{{- end }}
+{{- range $routes }}
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: {{ $name }}-{{ . }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "switch.labels" $ | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: {{ $name }}-{{ . }}
+  extAuth:
+    headersToExtAuth:
+      {{- toYaml $.Values.auth.headersToExtAuth | nindent 6 }}
+    http:
+      backendRefs:
+        - {{- toYaml $.Values.auth.backendRef | nindent 10 }}
+      {{- with get $headers . }}
+      headersToBackend:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}
