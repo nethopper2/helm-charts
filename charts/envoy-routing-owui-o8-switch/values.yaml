@@ -56,6 +56,16 @@ paths:
     - /api/v1/data/microsoft/callback
     - /api/v1/data/slack/callback
 
+# Requests to o8 that only a person causes, not an open tab polling. They get a rule of their own on the o8 route, so
+# Envoy counts them apart (scale to zero, INFRA-323). Routing is the same as for every other o8 request. [] = no such rule.
+# Counter: envoy_cluster_upstream_rq_xx{envoy_cluster_name="httproute/<namespace>/<release>-o8/rule/1"}
+o8PersonRequests:
+  - {method: POST, type: Exact, path: /api/chats/composer-drafts/open}                  # composer opened
+  - {method: GET, type: Exact, path: /api/speech-to-text/config}                        # composer shown
+  - {method: PUT, type: PathPrefix, path: /api/chats/composer-drafts}                   # typing
+  - {method: POST, type: Exact, path: /api/chats}                                       # new chat
+  - {method: POST, type: RegularExpression, path: '/api/chats/[^/]+/messages/stream'}   # message sent
+
 # Login check (Envoy Gateway SecurityPolicy, extAuth to oauth2-proxy) on every route except the public one.
 auth:
   backendRef: {name: envoy-oauth2-proxy, namespace: envoy-gateway-system, port: 80}
