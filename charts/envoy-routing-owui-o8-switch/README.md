@@ -24,6 +24,16 @@ Two rules follow:
   cookie, so a path missing here goes to OWUI even for o8 users.
 - **No other chart may route plain `/` on this hostname.** With two equal matches the older route wins.
 
+## Counting people, not open tabs
+
+An open o8 tab polls all the time, so the o8 route's total says nothing about use. `o8PersonRequests` lists the requests
+only a person causes (composer opened, typing, message sent). They get a second rule on the same route, with the same
+backend, cookie, login check and timeout, so Envoy counts them separately:
+
+    envoy_cluster_upstream_rq_xx{envoy_cluster_name="httproute/<namespace>/<release>-o8/rule/1"}
+
+`rule/0` stays the catch-all. Rules are named by position: add new ones after these.
+
 ## Requirements
 
 - Envoy Gateway (`HTTPRoute`, `ReferenceGrant`, `SecurityPolicy` CRDs), with a Gateway that accepts routes from the

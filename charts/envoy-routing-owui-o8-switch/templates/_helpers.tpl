@@ -19,6 +19,13 @@ hostnames:
   {{- toYaml .Values.hostnames | nindent 2 }}
 {{- end }}
 
+{{- /* Header match for browsers with the o8 cookie */ -}}
+{{- define "switch.cookie" -}}
+- type: RegularExpression
+  name: cookie
+  value: {{ printf "(.*;\\s*)?%s=%s(\\s*;.*)?" (regexQuoteMeta .Values.cookie.name) (regexQuoteMeta .Values.cookie.value) | squote }}
+{{- end }}
+
 {{- /* One rule. Args: root, paths (list), type, cookie (bool), backend (key in .Values.backends) */ -}}
 {{- define "switch.rule" -}}
 {{- $v := .root.Values -}}
@@ -30,9 +37,7 @@ hostnames:
         value: {{ . | quote }}
       {{- if $.cookie }}
       headers:
-        - type: RegularExpression
-          name: cookie
-          value: {{ printf "(.*;\\s*)?%s=%s(\\s*;.*)?" (regexQuoteMeta $v.cookie.name) (regexQuoteMeta $v.cookie.value) | squote }}
+        {{- include "switch.cookie" $.root | nindent 8 }}
       {{- end }}
   {{- end }}
   backendRefs:

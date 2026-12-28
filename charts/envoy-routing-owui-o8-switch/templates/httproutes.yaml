@@ -16,7 +16,26 @@ metadata:
 spec:
   {{- include "switch.attach" . | nindent 2 }}
   rules:
+    # rule/0: everything. Keep it first: metrics name rules by position.
     {{- include "switch.rule" (dict "root" . "paths" (list "/") "cookie" true "backend" "o8Ui") | nindent 4 }}
+    {{- with .Values.o8PersonRequests }}
+    # rule/1: requests only a person causes. Same backend, cookie and timeout as rule/0; it exists to be counted.
+    - matches:
+        {{- range . }}
+        - method: {{ .method }}
+          path:
+            type: {{ .type }}
+            value: {{ .path | quote }}
+          headers:
+            {{- include "switch.cookie" $ | nindent 12 }}
+        {{- end }}
+      backendRefs:
+        - name: {{ $.Values.backends.o8Ui.name }}
+          namespace: {{ $.Values.backends.o8Ui.namespace }}
+          port: {{ $.Values.backends.o8Ui.port }}
+      timeouts:
+        request: {{ $.Values.requestTimeout }}
+    {{- end }}
 ---
 # The switch page. Login; gets user and email.
 apiVersion: gateway.networking.k8s.io/v1
