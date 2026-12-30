@@ -1,0 +1,120 @@
+{{- $v := .Values -}}
+{{- $stage := include "ecg.stage" . -}}
+{{- $service := dict "type" "LoadBalancer" "externalTrafficPolicy" "Local" -}}
+{{- range $key, $value := $v.envoy.service }}{{ $_ := set $service $key $value }}{{ end -}}
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: {{ $v.envoy.name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "ecg.labels" . | nindent 4 }}
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      # externalTrafficPolicy Local keeps the client's IP; the load balancer then only uses nodes running an Envoy pod.
+      envoyService:
+        {{- toYaml $service | nindent 8 }}
+      envoyDeployment:
+        replicas: {{ $v.envoy.replicas }}
+        {{- with $v.envoy.resources }}
+        container:
+          resources:
+            {{- toYaml . | nindent 12 }}
+        {{- end }}
+        # A stopping pod keeps serving for 60 s. It must stay ready until the load balancer has dropped its node:
+        # kube-proxy refuses new connections there as soon as it isn't.
+        patch:
+          type: StrategicMerge
+          value:
+            spec:
+              template:
+                spec:
+                  containers:
+                    - name: envoy
+                      readinessProbe:
+                        failureThreshold: {{ $v.envoy.readinessFailureThreshold }}
+        pod:
+          # Prefer different nodes, so one node failing doesn't take down every Envoy.
+          affinity:
+            podAntiAffinity:
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - weight: 100
+                  podAffinityTerm:
+                    topologyKey: kubernetes.io/hostname
+                    labelSelector:
+                      matchLabels:
+                        app.kubernetes.io/name: envoy
+                        gateway.envoyproxy.io/owning-gateway-name: {{ $v.gateway.name }}
+      envoyPDB:
+        minAvailable: {{ $v.envoy.minAvailable }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: {{ $v.gateway.className }}
+  labels:
+    {{- include "ecg.labels" . | nindent 4 }}
+spec:
+  controllerName: gateway.envoyproxy.io/gatewayclass-controller
+  parametersRef:
+    group: gateway.envoyproxy.io
+    kind: EnvoyProxy
+    name: {{ $v.envoy.name }}
+    namespace: {{ .Release.Namespace }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: {{ $v.gateway.name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "ecg.labels" . | nindent 4 }}
+spec:
+  gatewayClassName: {{ $v.gateway.className }}
+  # Here too, not only on the class: with the class alone the first sync briefly used Envoy Gateway's defaults.
+  infrastructure:
+    parametersRef:
+      group: gateway.envoyproxy.io
+      kind: EnvoyProxy
+      name: {{ $v.envoy.name }}
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      allowedRoutes:
+        namespaces:
+          from: Same
+    # No hostname: routes match by their own hostnames, and Envoy picks the certificate by the name the client asks for.
+    - name: https
+      protocol: HTTPS
+      port: 443
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values:
+                  {{- append $v.gateway.allowedNamespaces .Release.Namespace | uniq | sortAlpha | toYaml | nindent 18 }}
+      tls:
+        mode: Terminate
+        certificateRefs:
+          {{- if eq $stage "own" }}
+          {{- range $v.certificates.own }}
+          - group: ""
+            kind: Secret
+            name: {{ $v.gateway.name }}-{{ .name }}-tls
+          {{- end }}
+          {{- else }}
+          {{- range $from := $v.certificates.borrowed }}
+          {{- range $from.secrets }}
+          - group: ""
+            kind: Secret
+            name: {{ . }}
+            namespace: {{ $from.namespace }}
+          {{- end }}
+          {{- end }}
+          {{- end }}

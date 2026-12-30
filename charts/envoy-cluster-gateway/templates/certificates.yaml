@@ -1,0 +1,71 @@
+{{- $stage := include "ecg.stage" . -}}
+{{- $gateway := .Values.gateway.name -}}
+{{- if ne $stage "own" }}
+{{- range .Values.certificates.borrowed }}
+{{- if ne .namespace $.Release.Namespace }}
+---
+# The Gateway may read these certificates; whoever created them keeps renewing them.
+apiVersion: gateway.networking.k8s.io/v1
+kind: ReferenceGrant
+metadata:
+  name: envoy-gateway-to-certs
+  namespace: {{ .namespace }}
+  labels:
+    {{- include "ecg.labels" $ | nindent 4 }}
+spec:
+  from:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      namespace: {{ $.Release.Namespace }}
+  to:
+    {{- range .secrets }}
+    - group: ""
+      kind: Secret
+      name: {{ . }}
+    {{- end }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- if ne $stage "borrowed" }}
+---
+# Let's Encrypt's checks are answered by Envoy: cert-manager adds a short-lived route to the http listener per check.
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: letsencrypt-gateway
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "ecg.labels" . | nindent 4 }}
+spec:
+  acme:
+    email: {{ required "certificates.acmeEmail is required from stage issuing on" .Values.certificates.acmeEmail }}
+    server: https://acme-v02.api.letsencrypt.org/directory
+    privateKeySecretRef:
+      name: letsencrypt-gateway-account
+    solvers:
+      - http01:
+          gatewayHTTPRoute:
+            parentRefs:
+              - group: gateway.networking.k8s.io
+                kind: Gateway
+                name: {{ $gateway }}
+                namespace: {{ .Release.Namespace }}
+                sectionName: http
+{{- range .Values.certificates.own }}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ $gateway }}-{{ .name }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "ecg.labels" $ | nindent 4 }}
+spec:
+  secretName: {{ $gateway }}-{{ .name }}-tls
+  dnsNames:
+    {{- toYaml .dnsNames | nindent 4 }}
+  issuerRef:
+    kind: Issuer
+    name: letsencrypt-gateway
+{{- end }}
+{{- end }}

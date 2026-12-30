@@ -1,0 +1,45 @@
+{{- if .Values.monitoring.enabled }}
+# Envoy exposes ~6000 series per pod, mostly histograms; keep the ones used by dashboards, alerts and autoscaling.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: envoy-proxy
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "ecg.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: envoy
+      app.kubernetes.io/component: proxy
+  podMetricsEndpoints:
+    - port: metrics
+      path: /stats/prometheus
+      interval: 30s
+      metricRelabelings:
+        - sourceLabels: [__name__]
+          regex: envoy_cluster_upstream_rq_xx|envoy_cluster_upstream_rq_time_(count|sum)|envoy_http_downstream_rq_xx|envoy_cluster_membership_healthy|envoy_server_live|envoy_server_days_until_first_cert_expiring|envoy_http_ext_authz_(denied|ok|error)
+          action: keep
+---
+# The Envoy Gateway controller, from the upstream chart gateway-helm
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: envoy-gateway
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "ecg.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      control-plane: envoy-gateway
+      app.kubernetes.io/name: gateway-helm
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: 30s
+      metricRelabelings:
+        - sourceLabels: [__name__]
+          regex: status_update_total|xds_snapshot_(create|update)_total|resource_apply_total|controller_runtime_reconcile_errors_total|controller_runtime_reconcile_total|topology_injector_webhook_events_total
+          action: keep
+{{- end }}
