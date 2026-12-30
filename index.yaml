@@ -45,6 +45,16 @@ entries:
     version: 0.1.1
   envoy-routing-owui-o8-switch:
   - apiVersion: v2
+    created: "2026-12-30T18:25:22.732626582Z"
+    description: Envoy Gateway routes for a hostname shared by Open WebUI and o8,
+      switched per browser by a cookie
+    digest: a022fd892de44c7ee908ee57db7496613924afbb79f8a8032d851d4bd415fdd0
+    name: envoy-routing-owui-o8-switch
+    type: application
+    urls:
+    - https://github.com/nethopper2/helm-charts/releases/download/envoy-routing-owui-o8-switch-0.4.0/envoy-routing-owui-o8-switch-0.4.0.tgz
+    version: 0.4.0
+  - apiVersion: v2
     created: "2026-12-30T16:10:41.354955048Z"
     description: Envoy Gateway routes for a hostname shared by Open WebUI and o8,
       switched per browser by a cookie
@@ -789,6 +799,16 @@ entries:
     - https://github.com/nethopper2/helm-charts/releases/download/log-bundle-0.1.16/log-bundle-0.1.16.tgz
     version: 0.1.16
   nh-ai-benchmark:
+  - apiVersion: v2
+    appVersion: 0.1.0
+    created: "2026-12-30T18:25:23.13882278Z"
+    description: A Helm chart for Kubernetes
+    digest: f676eb006efd70f7e293f547146cacad08b54a37eb0f3e20441054e60f9871e1
+    name: nh-ai-benchmark
+    type: application
+    urls:
+    - https://github.com/nethopper2/helm-charts/releases/download/nh-ai-benchmark-0.2.6/nh-ai-benchmark-0.2.6.tgz
+    version: 0.2.6
   - apiVersion: v2
     appVersion: 0.1.0
     created: "2026-12-11T22:53:05.045950521Z"
@@ -2073,4 +2093,4 @@ entries:
     urls:
     - https://github.com/nethopper2/helm-charts/releases/download/ragflow-0.1.0/ragflow-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-30T17:30:00.546150211Z"
+generated: "2026-12-30T18:25:23.139074045Z"
