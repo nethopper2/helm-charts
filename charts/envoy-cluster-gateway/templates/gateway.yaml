@@ -9,6 +9,8 @@ metadata:
   namespace: {{ .Release.Namespace }}
   labels:
     {{- include "ecg.labels" . | nindent 4 }}
+  annotations:
+    {{- include "ecg.keep" . | nindent 4 }}
 spec:
   provider:
     type: Kubernetes
@@ -56,6 +58,8 @@ metadata:
   name: {{ $v.gateway.className }}
   labels:
     {{- include "ecg.labels" . | nindent 4 }}
+  annotations:
+    {{- include "ecg.keep" . | nindent 4 }}
 spec:
   controllerName: gateway.envoyproxy.io/gatewayclass-controller
   parametersRef:
@@ -71,6 +75,8 @@ metadata:
   namespace: {{ .Release.Namespace }}
   labels:
     {{- include "ecg.labels" . | nindent 4 }}
+  annotations:
+    {{- include "ecg.keep" . | nindent 4 }}
 spec:
   gatewayClassName: {{ $v.gateway.className }}
   # Here too, not only on the class: with the class alone the first sync briefly used Envoy Gateway's defaults.

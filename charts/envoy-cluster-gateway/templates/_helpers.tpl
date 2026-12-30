@@ -92,3 +92,8 @@ spec:
 {{- end }}
 {{- end }}
 {{- end }}
+
+{{/* For the objects whose loss takes down every hostname: Argo CD reports them as removed but doesn't delete them. */}}
+{{- define "ecg.keep" -}}
+argocd.argoproj.io/sync-options: Prune=false
+{{- end }}
