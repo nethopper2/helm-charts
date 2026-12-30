@@ -1,18 +1,23 @@
 {{- /* nginx config of the switch service. Server-side Set-Cookie; HttpOnly, so page scripts can't change it. */ -}}
 {{- define "switch.conf" -}}
 {{- $c := .Values.cookie -}}
+{{- $d := $c.domain | default "" -}}
 {{- $p := .Values.paths.switch -}}
 {{- if not (regexMatch "^[A-Za-z0-9_]+$" $c.name) }}{{ fail "cookie.name: letters, digits and _ only (nginx variable)" }}{{ end -}}
 {{- if not (regexMatch "^[A-Za-z0-9_.-]+$" $c.value) }}{{ fail "cookie.value: letters, digits and _ . - only" }}{{ end -}}
-{{- if not (regexMatch "^[A-Za-z0-9.-]*$" $c.domain) }}{{ fail "cookie.domain: a domain name" }}{{ end -}}
+{{- if not (regexMatch "^[A-Za-z0-9.-]*$" $d) }}{{ fail "cookie.domain: a domain name" }}{{ end -}}
 {{- if not (regexMatch "^/[A-Za-z0-9_/-]*[A-Za-z0-9_-]$" $p) }}{{ fail "paths.switch: a path such as /o8, no slash at the end" }}{{ end -}}
-{{- $domain := ternary (printf " Domain=%s;" $c.domain) "" (ne $c.domain "") -}}
+{{- /* A cookie for a domain the hostname isn't in is refused by browsers: /auth/... would redirect forever */ -}}
+{{- if $d }}{{ range .Values.hostnames }}
+{{- if not (or (eq . $d) (hasSuffix (printf ".%s" $d) .)) }}{{ fail (printf "cookie.domain %s doesn't cover the hostname %s" $d .) }}{{ end -}}
+{{- end }}{{ end -}}
+{{- $domain := ternary (printf " Domain=%s;" $d) "" (ne $d "") -}}
 {{- $flags := "Secure; HttpOnly; SameSite=Lax" -}}
 {{- $set := printf "%s=%s; Path=/;%s Max-Age=31536000; %s" $c.name $c.value $domain $flags -}}
 {{- $clear := printf "%s=; Path=/;%s Max-Age=0; %s" $c.name $domain $flags -}}
 {{- /* With a domain: also drop the same cookie set without one, else the older of the two wins */ -}}
 {{- $clearHost := "" -}}
-{{- if $c.domain }}{{ $clearHost = printf "%s=; Path=/; Max-Age=0; %s" $c.name $flags }}{{ end -}}
+{{- if $d }}{{ $clearHost = printf "%s=; Path=/; Max-Age=0; %s" $c.name $flags }}{{ end -}}
 map $cookie_{{ $c.name }} $o8_now {
   "{{ $c.value }}" "o8";
   default "Open WebUI";
@@ -46,7 +51,8 @@ server {
   }
   {{- end }}
   # o8 pages opened from an e-mail without the cookie: set it, then the same URL again, which o8 now answers.
-  {{- range .Values.paths.o8AuthPages }}
+  {{- range .Values.paths.o8AuthPages | default list | uniq }}
+  {{- if not (regexMatch "^/[A-Za-z0-9_./-]+$" .) }}{{ fail (printf "paths.o8AuthPages: %s is not a plain path" .) }}{{ end }}
   location ^~ {{ . }} {
     add_header Set-Cookie "{{ $set }}" always;
     {{- with $clearHost }}
@@ -54,6 +60,7 @@ server {
     {{- end }}
     add_header Cache-Control "no-store" always;
     add_header Clear-Site-Data '"cache"' always;
+    if ($request_uri ~ "^//") { return 400; }   # never redirect to another host
     return 302 $request_uri;
   }
   {{- end }}

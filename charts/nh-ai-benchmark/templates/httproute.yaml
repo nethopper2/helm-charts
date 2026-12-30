@@ -20,18 +20,18 @@ spec:
     {{- include "nh-ai-benchmark.routeHostnames" (dict "route" .Values.httpRoute "ingress" .Values.ingress) | nindent 4 }}
   rules:
     {{- range .Values.httpRoute.rules }}
-    {{- with .matches }}
-    - matches:
-      {{- toYaml . | nindent 8 }}
-    {{- end }}
-    {{- with .filters }}
-      filters:
-      {{- toYaml . | nindent 8 }}
-    {{- end }}
-      backendRefs:
+    - backendRefs:
         - name: {{ $fullName }}
           port: {{ $svcPort }}
           weight: 1
+      {{- with .matches }}
+      matches:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .filters }}
+      filters:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       {{- with $.Values.httpRoute.requestTimeout }}
       timeouts:
         request: {{ . }}

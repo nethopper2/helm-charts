@@ -1,6 +1,6 @@
 # Routes on the hostname Open WebUI (OWUI) and o8 share while we migrate from OWUI to o8. See README.md.
 
-# Required: the shared hostname(s), e.g. [azure-dev2.kaops.dev]
+# Required: the shared hostname(s), e.g. [chat.example.com]
 hostnames: []
 
 # The Gateway listener to attach to. Default: the one the envoy-cluster-gateway chart creates.
@@ -13,6 +13,7 @@ cookie:
   value: always
   # Empty: the cookie counts for the shared hostname only. Set a parent domain (e.g. example.com) when another hostname
   # is routed by the same cookie; the switch then also deletes a cookie set earlier without a domain.
+  # Not the other way round: after emptying this, browsers on o8 keep the old cookie until they clear it.
   domain: ""
 
 # The small nginx behind /o8: help page, /o8/on, /o8/off, /o8/toggle, and "set the cookie, then reload" for o8's e-mail

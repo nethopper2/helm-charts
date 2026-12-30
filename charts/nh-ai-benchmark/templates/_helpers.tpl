@@ -98,7 +98,9 @@ Hostnames of an HTTPRoute: its own list, or the hosts of the matching Ingress se
 {{- define "nh-ai-benchmark.routeHostnames" -}}
 {{- $h := .route.hostnames -}}
 {{- if not $h -}}
-{{- range .ingress.hosts }}{{ $h = append ($h | default list) .host }}{{ end -}}
+{{- range .ingress.hosts }}
+{{- if and .host (ne .host "chart-example.local") }}{{ $h = append ($h | default list) .host }}{{ end -}}
+{{- end -}}
 {{- end -}}
 {{- if not $h }}{{ fail "httpRoute: set hostnames or ingress.hosts" }}{{ end -}}
 {{- toYaml ($h | uniq) -}}
