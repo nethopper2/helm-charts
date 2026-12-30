@@ -3,8 +3,8 @@
 Envoy Gateway routes for a hostname that Open WebUI (OWUI) and o8 share while we migrate from OWUI to o8. A browser with
 the cookie `o8_route=always` gets o8, every other browser gets OWUI. `/o8/on` and `/o8/off` set and clear the cookie.
 
-Only for environments running both apps. It contains routes, login checks and reference grants, no pods: the `o8-switch`
-service behind `/o8` is deployed separately.
+Only for environments running both apps. It contains routes, login checks, reference grants and the small nginx behind
+`/o8` (`switchService`).
 
 | environment | `private-ai-rag` `httpRoute` | this chart | o8's own route on the hostname |
 |---|---|---|---|
@@ -42,15 +42,20 @@ which have their own route. Counted without a person: a browser restoring its ta
 
 - Envoy Gateway (`HTTPRoute`, `ReferenceGrant`, `SecurityPolicy` CRDs), with a Gateway that accepts routes from the
   release namespace.
-- An oauth2-proxy for the login check (`auth.backendRef`).
+- An oauth2-proxy for the login check (`auth.backendRef`). The `envoy-cluster-gateway` chart brings this and the Gateway.
 - The Gateway must drop client-sent `x-auth-request-*` headers and set `x-auth-request-redirect` (a ClientTrafficPolicy).
 
 ## Minimal values
 
 ```yaml
-hostnames: [azure-dev2.kaops.dev]
-parentRefs:
-  - {name: envoy-gw, namespace: envoy-gateway-system, sectionName: https}
+hostnames: [chat.example.com]
 ```
 
-The path lists depend on the o8 version and the data sources in use, see `values.yaml`.
+Everything else has a default. `cookie.domain` is needed when another hostname (e.g. o8's bench) is routed by the same
+cookie. The path lists cover all of o8's pages and data sources; a path an older o8 doesn't have does no harm.
+
+## Upgrading from 0.3
+
+- The chart now runs the switch service itself, in the release's namespace. To keep your own: `switchService.create: false`
+  and `backends.switch: {name: o8-switch, namespace: leverage, port: 8080}`. Otherwise remove the old one afterwards.
+- The default path lists are longer; drop your overrides if they only added those paths.

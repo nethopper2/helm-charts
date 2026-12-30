@@ -29,7 +29,7 @@ hostnames:
 {{- /* One rule. Args: root, paths (list), type, cookie (bool), backend (key in .Values.backends) */ -}}
 {{- define "switch.rule" -}}
 {{- $v := .root.Values -}}
-{{- $b := get $v.backends .backend -}}
+{{- $b := include "switch.backend" (dict "root" .root "backend" .backend) | fromYaml -}}
 - matches:
   {{- range .paths }}
     - path:
@@ -46,4 +46,16 @@ hostnames:
       port: {{ $b.port }}
   timeouts:
     request: {{ $v.requestTimeout }}
+{{- end }}
+
+{{- /* One backend's name, namespace and port; "switch" is this chart's own Service unless switchService.create is off */ -}}
+{{- define "switch.backend" -}}
+{{- if and (eq .backend "switch") .root.Values.switchService.create -}}
+{{- if .root.Values.backends.switch }}{{ fail "set either switchService.create or backends.switch, not both" }}{{ end -}}
+{{- dict "name" (include "switch.name" .root) "namespace" .root.Release.Namespace "port" 8080 | toYaml -}}
+{{- else -}}
+{{- $b := get .root.Values.backends .backend -}}
+{{- if not $b }}{{ fail (printf "backends.%s is required" .backend) }}{{ end -}}
+{{- toYaml $b -}}
+{{- end -}}
 {{- end }}

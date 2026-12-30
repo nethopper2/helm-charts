@@ -1,15 +1,30 @@
 # Routes on the hostname Open WebUI (OWUI) and o8 share while we migrate from OWUI to o8. See README.md.
 
-# Required: the shared hostname(s), e.g. [azure-dev2.kaops.dev]
+# Required: the shared hostname(s), e.g. [chat.example.com]
 hostnames: []
 
-# Required: the Gateway listener to attach to, e.g. [{name: envoy-gw, namespace: envoy-gateway-system, sectionName: https}]
-parentRefs: []
+# The Gateway listener to attach to. Default: the one the envoy-cluster-gateway chart creates.
+parentRefs:
+  - {name: envoy-gw, namespace: envoy-gateway-system, sectionName: https}
 
-# Browsers sending this cookie get o8, everyone else OWUI. Set and cleared by the o8-switch service (/o8/on, /o8/off).
+# Browsers sending this cookie get o8, everyone else OWUI. Set and cleared by the switch service (/o8/on, /o8/off).
 cookie:
-  name: o8_route
+  name: o8_route     # letters, digits and _ only
   value: always
+  # Empty: the cookie counts for the shared hostname only. Set a parent domain (e.g. example.com) when another hostname
+  # is routed by the same cookie; the switch then also deletes a cookie set earlier without a domain.
+  # Not the other way round: after emptying this, browsers on o8 keep the old cookie until they clear it.
+  domain: ""
+
+# The small nginx behind /o8: help page, /o8/on, /o8/off, /o8/toggle, and "set the cookie, then reload" for o8's e-mail
+# links. Runs in the release's namespace. create: false = use your own Service, named in backends.switch.
+switchService:
+  create: true
+  replicas: 1
+  image: nginxinc/nginx-unprivileged:1.27.3-alpine
+  resources:
+    requests: {cpu: 5m, memory: 16Mi}
+    limits: {memory: 64Mi}
 
 # Envoy's default is 15 s for the whole response, too short for streamed chats. 0s = no limit.
 requestTimeout: 0s
@@ -18,7 +33,8 @@ backends:
   owui: {name: open-webui, namespace: nh-addons, port: 80}
   o8Ui: {name: leverage-ui, namespace: leverage, port: 3000}
   o8Api: {name: leverage-api, namespace: leverage, port: 3000}
-  switch: {name: o8-switch, namespace: leverage, port: 8080}
+  # Only with switchService.create: false, e.g. {name: o8-switch, namespace: leverage, port: 8080}
+  switch: {}
 
 paths:
   # The switch page itself. Login required.
@@ -44,17 +60,31 @@ paths:
     - /api/auth/request-access
     - /api/auth/access-request-completion
     - /api/auth/cms-access-setup
+    - /api/auth/public-session
   # o8 pages linked from e-mails. With the cookie: o8; without: the switch service, which sets the cookie first.
   o8AuthPages:
     - /auth/complete-access
     - /auth/reset-password
     - /auth/sign-in
+    - /auth/forgot-password
+    - /auth/request-access
+    - /auth/required-setup
+    - /auth/two-factor
   # OAuth callbacks of data sources, which both apps have under the same URL (exact match).
   # With the cookie: o8's API; without: OWUI.
   dataSourceCallbacks:
+    - /api/v1/data/airtable/callback
+    - /api/v1/data/atlassian/callback
     - /api/v1/data/github/callback
+    - /api/v1/data/google/callback
+    - /api/v1/data/hubspot/callback
     - /api/v1/data/microsoft/callback
+    - /api/v1/data/mineral/callback
+    - /api/v1/data/netsuite/callback
+    - /api/v1/data/procore/callback
+    - /api/v1/data/salesforce/callback
     - /api/v1/data/slack/callback
+    - /api/v1/data/zoom/callback
 
 # Requests to o8 that only a person causes, not an open tab polling. They get a rule of their own on the o8 route, so
 # Envoy counts them apart (scale to zero, INFRA-323). Routing is the same as for every other o8 request. [] = no such rule.
