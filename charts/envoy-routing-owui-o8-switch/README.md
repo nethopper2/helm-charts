@@ -27,10 +27,14 @@ Two rules follow:
 ## Counting people, not open tabs
 
 An open o8 tab polls all the time, so the o8 route's total says nothing about use. `o8PersonRequests` lists the requests
-only a person causes (composer opened, typing, message sent). They get a second rule on the same route, with the same
+only a person causes (page opened or reloaded, composer opened, typing, message sent). They get a second rule on the same route, with the same
 backend, cookie, login check and timeout, so Envoy counts them separately:
 
     envoy_cluster_upstream_rq_xx{envoy_cluster_name="httproute/<namespace>/<release>-o8/rule/1"}
+
+Page loads are recognised by the header `Sec-Fetch-Dest: document` (Chrome 80+, Firefox 90+, Safari 16.4+; HTTPS only). A
+browser without it still counts from the composer on. Not counted: moving between pages inside o8, and `/auth/...` pages,
+which have their own route. Counted without a person: a browser restoring its tabs, or prefetching a page.
 
 `rule/0` stays the catch-all. Rules are named by position: add new ones after these.
 

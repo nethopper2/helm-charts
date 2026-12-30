@@ -28,6 +28,9 @@ spec:
             value: {{ .path | quote }}
           headers:
             {{- include "switch.cookie" $ | nindent 12 }}
+            {{- with .headers }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
         {{- end }}
       backendRefs:
         - name: {{ $.Values.backends.o8Ui.name }}
