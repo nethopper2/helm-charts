@@ -1,0 +1,37 @@
+# Made-up cluster on GCP, nginx still running beside Envoy. Used by: helm template / helm lint -f example-values.yaml
+gateway:
+  allowedNamespaces: [nh-addons]
+
+envoy:
+  service:
+    loadBalancerIP: 203.0.113.10
+    # Azure instead: a DNS name that stays when the IP changes, and the load balancer's fastest health check
+    # (with readinessFailureThreshold: 4)
+    # annotations:
+    #   service.beta.kubernetes.io/azure-dns-label-name: example-envoy
+    #   service.beta.kubernetes.io/azure-load-balancer-health-probe-interval: "5"
+    #   service.beta.kubernetes.io/azure-load-balancer-health-probe-num-of-probe: "2"
+
+certificates:
+  stage: borrowed
+  borrowed:
+    - {namespace: nh-addons, secrets: [chat-tls, oauth-tls]}
+  own:
+    - {name: chat, dnsNames: [chat.example.com]}
+    - {name: oauth, dnsNames: [oauth.example.com]}
+  acmeEmail: certs@example.com
+
+acmeToNginx:
+  service: {name: ingress-nginx-controller, namespace: nh-addons, port: 80}
+
+loginProxy:
+  provider: google
+  callback:
+    hostnames: [oauth.example.com]
+    service: {name: oauth2-proxy, namespace: nh-addons, port: 80}
+  cookieDomains: [.example.com]
+  redisUrl: redis://redis.nh-addons.svc.cluster.local:6379
+  config:
+    email_domains: example.com
+    # Who may set X-Forwarded-* headers: this pod and the cluster's pod network
+    trusted_proxy_ips: ["127.0.0.1", "10.0.0.0/14"]

@@ -1,0 +1,141 @@
+{{- /*
+Why a second oauth2-proxy: Envoy's login check needs one URL that answers 200 when logged in and redirects to the login
+page when not. The callback proxy's /oauth2/auth answers 401, which only nginx can turn into a redirect.
+*/ -}}
+{{- $l := .Values.loginProxy -}}
+{{- $config := include "ecg.loginProxyConfig" . | trim -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $l.name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "ecg.labels" . | nindent 4 }}
+data:
+  oauth2_proxy.cfg: |
+    {{- $config | nindent 4 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $l.name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: {{ $l.name }}
+    {{- include "ecg.labels" . | nindent 4 }}
+spec:
+  replicas: {{ $l.replicas }}
+  selector:
+    matchLabels:
+      app: {{ $l.name }}
+  template:
+    metadata:
+      labels:
+        app: {{ $l.name }}
+      annotations:
+        # Restarts the pods when the config changes
+        checksum/config: {{ $config | sha256sum }}
+    spec:
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels:
+                    app: {{ $l.name }}
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: oauth2-proxy
+          image: {{ $l.image }}
+          args:
+            - --http-address=0.0.0.0:4180
+            - --config=/etc/oauth2_proxy/oauth2_proxy.cfg
+          env:
+            - name: OAUTH2_PROXY_CLIENT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $l.name }}
+                  key: client-id
+            - name: OAUTH2_PROXY_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $l.name }}
+                  key: client-secret
+            - name: OAUTH2_PROXY_COOKIE_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $l.name }}
+                  key: cookie-secret
+            - name: OAUTH2_PROXY_SESSION_STORE_TYPE
+              value: redis
+            - name: OAUTH2_PROXY_REDIS_CONNECTION_URL
+              value: {{ required "loginProxy.redisUrl is required" $l.redisUrl }}
+          ports:
+            - name: http
+              containerPort: 4180
+          readinessProbe:
+            httpGet:
+              path: /oauth2/envoy-ready
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /oauth2/envoy-ping
+              port: http
+            periodSeconds: 20
+          resources:
+            {{- toYaml $l.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: config
+              mountPath: /etc/oauth2_proxy
+      volumes:
+        - name: config
+          configMap:
+            name: {{ $l.name }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $l.name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "ecg.labels" . | nindent 4 }}
+spec:
+  selector:
+    app: {{ $l.name }}
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+{{- with without (uniq .Values.gateway.allowedNamespaces | sortAlpha) .Release.Namespace }}
+---
+# Login checks that app charts create next to their routes may use this proxy, and nothing else here.
+apiVersion: gateway.networking.k8s.io/v1
+kind: ReferenceGrant
+metadata:
+  name: securitypolicies-to-{{ $l.name }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "ecg.labels" $ | nindent 4 }}
+spec:
+  from:
+    {{- range . }}
+    - group: gateway.envoyproxy.io
+      kind: SecurityPolicy
+      namespace: {{ . }}
+    {{- end }}
+  to:
+    - group: ""
+      kind: Service
+      name: {{ $l.name }}
+{{- end }}

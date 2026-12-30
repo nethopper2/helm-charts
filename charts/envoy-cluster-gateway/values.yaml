@@ -1,0 +1,100 @@
+# The cluster's public Gateway and what every app behind it shares. See README.md; a full example: example-values.yaml.
+
+gateway:
+  # Object names. Other charts point at gateway.name and loginProxy.name, so change them there too. Renaming a live
+  # Gateway deletes it and creates a new one, with a new load balancer.
+  name: envoy-gw
+  className: envoy
+  # Namespaces whose routes may use the Gateway, and whose SecurityPolicies may use the login proxy.
+  # The release namespace always may. Matched by the immutable label kubernetes.io/metadata.name.
+  allowedNamespaces: []
+
+# The Envoy pods and their load balancer (EnvoyProxy)
+envoy:
+  name: envoy-internal
+  # Any field of EnvoyProxy's envoyService: loadBalancerIP, annotations, ... Use an address that survives the load balancer.
+  service: {}
+  replicas: 2
+  minAvailable: 1
+  # {} = Envoy Gateway's default (100m / 512Mi)
+  resources: {}
+  # A deleted pod must look ready until the load balancer has dropped its node (readiness is checked every 5 s).
+  readinessFailureThreshold: 6
+
+certificates:
+  # Required. borrowed: serve nginx's certificates (DNS still points at nginx).
+  #           issuing:  still serve those, and request our own (DNS points at Envoy only).
+  #           own:      serve our own (all of them are Ready).
+  stage: ""
+  # Existing TLS Secrets, e.g. [{namespace: nh-addons, secrets: [oauth-tls]}]
+  borrowed: []
+  # Our own, issued by Let's Encrypt through this Gateway, e.g. [{name: oauth, dnsNames: [oauth.example.com]}]
+  # The first one is also served to clients asking for an unknown hostname.
+  own: []
+  # Required from stage "issuing" on: contact address of the Let's Encrypt account
+  acmeEmail: ""
+
+# While nginx's certificates are still renewed: send Let's Encrypt's checks on to nginx, once DNS points at Envoy.
+# e.g. {name: ingress-nginx-controller, namespace: nh-addons, port: 80}. {} = off.
+acmeToNginx:
+  service: {}
+
+# oauth2-proxy answering Envoy's login check. It shares sessions with the oauth2-proxy that handles the login callback:
+# same client, cookie secret and Redis. Needs a Secret named like loginProxy.name with the keys client-id,
+# client-secret and cookie-secret; this chart doesn't create it.
+loginProxy:
+  name: envoy-oauth2-proxy
+  # Keep equal to the callback proxy's version: v7.15.6 encodes the return URL in a way v7.15.3 drops.
+  image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.3
+  replicas: 2
+  resources:
+    requests: {cpu: 10m, memory: 32Mi}
+    limits: {memory: 128Mi}
+  # Required: a key of providerDefaults below
+  provider: ""
+  callback:
+    # Required. The first one is the callback registered at the identity provider.
+    hostnames: []
+    # Required: the oauth2-proxy behind these hostnames, e.g. {name: oauth2-proxy, namespace: nh-addons, port: 80}
+    service: {}
+  # Required, e.g. [.example.com]. Also the domains users may be sent back to, unless config.whitelist_domains is set.
+  cookieDomains: []
+  # Required, no credentials in it
+  redisUrl: ""
+  # More oauth2-proxy settings (names as in its config file). They win over the defaults below; null removes a default.
+  # Required: email_domains (who may log in). Recommended: trusted_proxy_ips, as reverse_proxy is on: this pod
+  # (127.0.0.1) and the pod network, or any source may set X-Forwarded-* headers.
+  config: {}
+  defaults:
+    cookie_csrf_expire: 15m
+    cookie_csrf_per_request: true
+    cookie_csrf_per_request_limit: 10
+    cookie_expire: 168h
+    cookie_name: SESSION
+    cookie_samesite: lax
+    pass_access_token: true
+    pass_authorization_header: true
+    pass_user_headers: true
+    reverse_proxy: true
+    set_xauthrequest: true
+    skip_provider_button: true
+  providerDefaults:
+    # The scope includes read access to the user's Drive and Gmail, which our apps' data sources use. Set config.scope
+    # to "profile email" where they don't.
+    google:
+      provider: google
+      provider_display_name: Google
+      oidc_issuer_url: https://accounts.google.com
+      profile_url: https://accounts.google.com
+      login_url: https://accounts.google.com/o/oauth2/v2/auth?access_type=offline
+      redeem_url: https://oauth2.googleapis.com/token
+      scope: profile email https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/gmail.readonly
+    # Also needs config.oidc_issuer_url, and config.entra_id_allowed_tenants for more than one tenant
+    entra-id:
+      provider: entra-id
+      provider_display_name: AzureAD
+      scope: openid profile email offline_access https://graph.microsoft.com/User.Read
+
+# PodMonitor and ServiceMonitor for the Prometheus operator
+monitoring:
+  enabled: true

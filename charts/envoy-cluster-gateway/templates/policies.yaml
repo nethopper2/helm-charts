@@ -1,0 +1,57 @@
+{{- /* What every request through the Gateway gets, whichever chart its route comes from. */ -}}
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: envoy-strip-auth-headers
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "ecg.labels" . | nindent 4 }}
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: {{ .Values.gateway.name }}
+  # Envoy Gateway's default window is 64 KiB per stream: a 10 MB upload over ~110 ms took 33 s instead of 2 s.
+  http2:
+    initialStreamWindowSize: 2Mi
+    initialConnectionWindowSize: 8Mi
+  headers:
+    earlyRequestHeaders:
+      set:
+        # Where to go after login. oauth2-proxy keeps only the path unless told the full URL, and checks it against
+        # whitelist_domains.
+        - name: x-auth-request-redirect
+          value: 'https://%REQ(:AUTHORITY)%%REQ(:PATH)%'
+        - name: x-forwarded-host
+          value: '%REQ(:AUTHORITY)%'
+      # The apps trust these headers, so a client must not be able to send them.
+      remove:
+        - x-auth-request-user
+        - x-auth-request-email
+        - x-auth-request-access-token
+        - x-auth-request-preferred-username
+        - x-auth-request-groups
+    # Browsers must use HTTPS for these hostnames
+    lateResponseHeaders:
+      set:
+        - name: strict-transport-security
+          value: max-age=31536000; includeSubDomains
+---
+# The apps close a connection after ~5-7 s idle; Envoy's default is to keep it for 1 h. A request sent just as the app
+# closes fails with a 503. Closing first avoids that, also for POSTs, which can't be retried safely.
+# A BackendTrafficPolicy on a route replaces this one unless it sets mergeType.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: envoy-backend-idle-timeout
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "ecg.labels" . | nindent 4 }}
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: {{ .Values.gateway.name }}
+  timeout:
+    http:
+      connectionIdleTimeout: 4s

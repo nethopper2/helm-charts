@@ -1,0 +1,68 @@
+# Plain HTTP on any hostname. 308, because after a 301 old clients turn a POST into a GET.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: envoy-http-to-https
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "ecg.labels" . | nindent 4 }}
+spec:
+  parentRefs:
+    {{- include "ecg.parentRef" (dict "root" . "listener" "http") | nindent 4 }}
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            statusCode: 308
+---
+# The login callback every app uses, answered by the cluster's existing oauth2-proxy.
+{{- $callback := .Values.loginProxy.callback }}
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: envoy-oauth
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "ecg.labels" . | nindent 4 }}
+spec:
+  parentRefs:
+    {{- include "ecg.parentRef" (dict "root" . "listener" "https") | nindent 4 }}
+  hostnames:
+    {{- toYaml $callback.hostnames | nindent 4 }}
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        {{- include "ecg.backendRef" $callback.service | nindent 8 }}
+      timeouts:
+        request: 0s
+{{- include "ecg.serviceGrant" (dict "root" . "name" "envoy-gateway-to-oauth2-proxy" "service" $callback.service) }}
+{{- with .Values.acmeToNginx.service }}
+---
+# Let's Encrypt's checks for nginx's certificates. The routes cert-manager adds for our own are more specific and win.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: acme-to-nginx
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "ecg.labels" $ | nindent 4 }}
+spec:
+  parentRefs:
+    {{- include "ecg.parentRef" (dict "root" $ "listener" "http") | nindent 4 }}
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /.well-known/acme-challenge/
+      backendRefs:
+        {{- include "ecg.backendRef" . | nindent 8 }}
+{{- include "ecg.serviceGrant" (dict "root" $ "name" "envoy-gateway-to-nginx-acme" "service" .) }}
+{{- end }}
