@@ -24,6 +24,16 @@ entries:
     version: 0.1.0
   envoy-routing-owui-o8-switch:
   - apiVersion: v2
+    created: "2026-12-30T16:10:41.354955048Z"
+    description: Envoy Gateway routes for a hostname shared by Open WebUI and o8,
+      switched per browser by a cookie
+    digest: cfcafb1d29aeffedc5f1f364efc9787f0fa7fe2dd40d130d8f9464b4bc8b52ec
+    name: envoy-routing-owui-o8-switch
+    type: application
+    urls:
+    - https://github.com/nethopper2/helm-charts/releases/download/envoy-routing-owui-o8-switch-0.3.0/envoy-routing-owui-o8-switch-0.3.0.tgz
+    version: 0.3.0
+  - apiVersion: v2
     created: "2026-12-28T19:07:38.875430735Z"
     description: Envoy Gateway routes for a hostname shared by Open WebUI and o8,
       switched per browser by a cookie
@@ -2042,4 +2052,4 @@ entries:
     urls:
     - https://github.com/nethopper2/helm-charts/releases/download/ragflow-0.1.0/ragflow-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-28T19:07:38.875870417Z"
+generated: "2026-12-30T16:10:41.355502009Z"
