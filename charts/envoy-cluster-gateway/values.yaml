@@ -16,8 +16,10 @@ envoy:
   service: {}
   replicas: 2
   minAvailable: 1
-  # {} = Envoy Gateway's default (100m / 512Mi)
-  resources: {}
+  # Of each Envoy pod. Peak on two dev environments over 30 days: 63 MiB. No CPU limit on purpose: it would slow traffic down.
+  resources:
+    requests: {cpu: 100m, memory: 128Mi}
+    limits: {memory: 512Mi}
   # A deleted pod must look ready until the load balancer has dropped its node (readiness is checked every 5 s).
   readinessFailureThreshold: 6
 
