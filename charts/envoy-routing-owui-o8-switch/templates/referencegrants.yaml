@@ -1,9 +1,11 @@
 {{- if .Values.referenceGrants.create }}
 {{- $name := include "switch.name" . -}}
 {{- $byNs := dict -}}
-{{- range .Values.backends }}
+{{- range $key, $_ := .Values.backends }}
+{{- with include "switch.backend" (dict "root" $ "backend" $key) | fromYaml }}
 {{- if ne .namespace $.Release.Namespace }}
 {{- $_ := set $byNs .namespace (append (get $byNs .namespace | default list) .name | uniq | sortAlpha) }}
+{{- end }}
 {{- end }}
 {{- end }}
 {{- range $ns, $services := $byNs }}

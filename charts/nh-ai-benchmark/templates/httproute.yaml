@@ -16,10 +16,8 @@ spec:
     {{- with .Values.httpRoute.parentRefs }}
       {{- toYaml . | nindent 4 }}
     {{- end }}
-  {{- with .Values.httpRoute.hostnames }}
   hostnames:
-    {{- toYaml . | nindent 4 }}
-  {{- end }}
+    {{- include "nh-ai-benchmark.routeHostnames" (dict "route" .Values.httpRoute "ingress" .Values.ingress) | nindent 4 }}
   rules:
     {{- range .Values.httpRoute.rules }}
     {{- with .matches }}
@@ -34,5 +32,9 @@ spec:
         - name: {{ $fullName }}
           port: {{ $svcPort }}
           weight: 1
+      {{- with $.Values.httpRoute.requestTimeout }}
+      timeouts:
+        request: {{ . }}
+      {{- end }}
     {{- end }}
 {{- end }}

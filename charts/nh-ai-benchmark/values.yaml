@@ -90,9 +90,10 @@ httpRoute:
   - name: gateway
     sectionName: http
     # namespace: default
-  # Hostnames matching HTTP header.
-  hostnames:
-  - chart-example.local
+  # Hostnames matching HTTP header. Default: the hosts of ingress.hosts (also when the Ingress is off).
+  hostnames: []
+  # Time limit for a whole response. 0s = none; Envoy Gateway's own default is 15 s, too short for slow bench requests.
+  requestTimeout: 0s
   # List of rules and filters applied.
   rules:
   - matches:
@@ -274,8 +275,10 @@ ui:
     parentRefs:
     - name: gateway
       sectionName: http
-    hostnames:
-    - chart-example.local
+    # Default: the hosts of ui.ingress.hosts
+    hostnames: []
+    # Time limit for a whole response. 0s = none; Envoy Gateway's own default is 15 s, too short for slow bench requests.
+    requestTimeout: 0s
     rules:
     - matches:
       - path:

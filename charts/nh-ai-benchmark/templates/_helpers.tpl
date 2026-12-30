@@ -91,3 +91,15 @@ if .Values.existingSecret is unset.
       key: BENCH_AUTOMATION_RUN_SECRET
 {{- end }}
 {{- end }}
+
+{{/*
+Hostnames of an HTTPRoute: its own list, or the hosts of the matching Ingress settings.
+*/}}
+{{- define "nh-ai-benchmark.routeHostnames" -}}
+{{- $h := .route.hostnames -}}
+{{- if not $h -}}
+{{- range .ingress.hosts }}{{ $h = append ($h | default list) .host }}{{ end -}}
+{{- end -}}
+{{- if not $h }}{{ fail "httpRoute: set hostnames or ingress.hosts" }}{{ end -}}
+{{- toYaml ($h | uniq) -}}
+{{- end }}

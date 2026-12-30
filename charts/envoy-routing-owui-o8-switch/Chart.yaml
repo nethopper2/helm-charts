@@ -2,4 +2,4 @@ apiVersion: v2
 name: envoy-routing-owui-o8-switch
 description: Envoy Gateway routes for a hostname shared by Open WebUI and o8, switched per browser by a cookie
 type: application
-version: 0.3.0
+version: 0.4.0
