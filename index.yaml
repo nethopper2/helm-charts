@@ -22,6 +22,17 @@ entries:
     urls:
     - https://github.com/nethopper2/helm-charts/releases/download/docling-serve-0.1.0/docling-serve-0.1.0.tgz
     version: 0.1.0
+  envoy-cluster-gateway:
+  - apiVersion: v2
+    created: "2026-12-30T17:19:55.90290243Z"
+    description: The per-cluster part of Envoy Gateway - Gateway, login proxy, certificates,
+      policies and metrics
+    digest: a882a9ee474ef1b134297d8d23f0701541fd2a86cc4bca24be60249f23f9bb5f
+    name: envoy-cluster-gateway
+    type: application
+    urls:
+    - https://github.com/nethopper2/helm-charts/releases/download/envoy-cluster-gateway-0.1.1/envoy-cluster-gateway-0.1.1.tgz
+    version: 0.1.1
   envoy-routing-owui-o8-switch:
   - apiVersion: v2
     created: "2026-12-30T16:10:41.354955048Z"
@@ -2052,4 +2063,4 @@ entries:
     urls:
     - https://github.com/nethopper2/helm-charts/releases/download/ragflow-0.1.0/ragflow-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-30T16:10:41.355502009Z"
+generated: "2026-12-30T17:19:55.903084004Z"
