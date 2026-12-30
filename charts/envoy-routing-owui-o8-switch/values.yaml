@@ -59,7 +59,10 @@ paths:
 # Requests to o8 that only a person causes, not an open tab polling. They get a rule of their own on the o8 route, so
 # Envoy counts them apart (scale to zero, INFRA-323). Routing is the same as for every other o8 request. [] = no such rule.
 # Counter: envoy_cluster_upstream_rq_xx{envoy_cluster_name="httproute/<namespace>/<release>-o8/rule/1"}
+# Optional per entry: headers, a list of HTTPRoute header matches, on top of the cookie.
 o8PersonRequests:
+  # Any page opened or reloaded. Browsers send this header for page loads, not for a page's own background requests.
+  - {method: GET, type: PathPrefix, path: /, headers: [{type: Exact, name: sec-fetch-dest, value: document}]}
   - {method: POST, type: Exact, path: /api/chats/composer-drafts/open}                  # composer opened
   - {method: GET, type: Exact, path: /api/speech-to-text/config}                        # composer shown
   - {method: PUT, type: PathPrefix, path: /api/chats/composer-drafts}                   # typing
