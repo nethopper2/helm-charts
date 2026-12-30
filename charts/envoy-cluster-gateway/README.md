@@ -36,6 +36,20 @@ Both controllers can run at the same time; DNS decides which one users reach.
 - Set `acmeToNginx.service` from step 1 until nginx is removed. nginx's certificates still renew after the DNS change,
   and that is how Let's Encrypt's checks reach nginx.
 
+## Moving a cluster that already runs these objects
+
+If Argo CD already manages a Gateway with the same names from plain files, take two steps:
+
+1. Add this chart to the same Application, next to the files, with values that give the same objects. Wait until it is synced.
+2. Remove the files.
+
+In one step Argo CD may sync the emptied folder before it knows about the chart. It then deletes the Gateway with its
+load balancer, and every hostname is down until the chart has recreated them.
+
+The Gateway, GatewayClass and EnvoyProxy carry `Prune=false`, so Argo CD doesn't delete them when they disappear from
+its sources. To remove them on purpose, delete them by hand. The other objects, such as the login proxy, policies and
+certificates, are still pruned. Deleting the whole Application still deletes everything.
+
 ## What app charts rely on
 
 | what | default |
