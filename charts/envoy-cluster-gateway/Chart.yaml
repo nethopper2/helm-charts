@@ -2,4 +2,4 @@ apiVersion: v2
 name: envoy-cluster-gateway
 description: The per-cluster part of Envoy Gateway - Gateway, login proxy, certificates, policies and metrics
 type: application
-version: 0.1.0
+version: 0.1.1
