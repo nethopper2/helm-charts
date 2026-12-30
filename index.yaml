@@ -24,6 +24,16 @@ entries:
     version: 0.1.0
   envoy-cluster-gateway:
   - apiVersion: v2
+    created: "2026-12-30T18:26:26.631564905Z"
+    description: The per-cluster part of Envoy Gateway - Gateway, login proxy, certificates,
+      policies and metrics
+    digest: b29419bce730f6ecd1e29cee5c98db2402711f3001ba6d1db25f8b6c7435a173
+    name: envoy-cluster-gateway
+    type: application
+    urls:
+    - https://github.com/nethopper2/helm-charts/releases/download/envoy-cluster-gateway-0.1.3/envoy-cluster-gateway-0.1.3.tgz
+    version: 0.1.3
+  - apiVersion: v2
     created: "2026-12-30T17:30:00.545812343Z"
     description: The per-cluster part of Envoy Gateway - Gateway, login proxy, certificates,
       policies and metrics
@@ -2093,4 +2103,4 @@ entries:
     urls:
     - https://github.com/nethopper2/helm-charts/releases/download/ragflow-0.1.0/ragflow-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-30T18:25:23.139074045Z"
+generated: "2026-12-30T18:26:26.631812352Z"
